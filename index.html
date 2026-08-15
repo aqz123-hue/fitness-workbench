@@ -198,6 +198,37 @@ nav .tb.active .ic{color:var(--accent)}
 .pr-card.empty .n{color:var(--soft2);font-size:15px;font-weight:500}
 .pr-card.strength{border-color:rgba(255,122,26,.25)}
 .pr-card.cardio{border-color:rgba(77,159,255,.25)}
+
+/* ===== 训练页：任务列表 + 工具 ===== */
+.tools{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.tool{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px 8px;
+  text-align:center;cursor:pointer;transition:.15s}
+.tool:active{transform:scale(.95);background:var(--card2)}
+.tool .ic{font-size:26px;display:block}
+.tool .nm{font-size:13px;font-weight:700;margin-top:8px;display:block}
+.tool .s{font-size:10.5px;color:var(--soft2);margin-top:3px;display:block}
+
+.task{display:flex;align-items:center;gap:12px;padding:13px 14px;border-bottom:1px solid var(--line)}
+.task:last-child{border-bottom:none}
+.t-check{width:26px;height:26px;border-radius:8px;border:2px solid var(--line);background:transparent;
+  color:var(--accent-ink);font-size:15px;font-weight:800;display:grid;place-items:center;cursor:pointer;flex:0 0 auto}
+.t-check.on{background:var(--accent);border-color:var(--accent)}
+.t-body{flex:1;min-width:0}
+.t-name{font-size:14.5px;font-weight:600}
+.t-meta{font-size:11.5px;color:var(--soft);margin-top:2px}
+.task.done .t-name{text-decoration:line-through;color:var(--soft2)}
+.t-del{border:none;background:none;color:var(--soft2);font-size:16px;cursor:pointer;padding:4px}
+
+.timer-big{font-size:72px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;letter-spacing:-2px}
+.timer-phase{text-align:center;font-size:15px;font-weight:700;margin-top:4px}
+.timer-phase.work{color:var(--accent)}.timer-phase.rest{color:var(--orange)}
+.timer-round{text-align:center;font-size:12px;color:var(--soft);margin-top:4px}
+
+.water{text-align:center;padding:10px 0}
+.water .n{font-size:40px;font-weight:800;font-variant-numeric:tabular-nums}
+.water .n small{font-size:16px;color:var(--soft)}
+.water .bar{height:10px;background:var(--card2);border-radius:var(--r-pill);margin:12px 0;overflow:hidden}
+.water .bar i{display:block;height:100%;background:var(--blue);border-radius:var(--r-pill);transition:width .3s}
 </style>
 </head>
 <body>
@@ -275,11 +306,16 @@ nav .tb.active .ic{color:var(--accent)}
 
   <!-- ============ 训练 ============ -->
   <div class="page" id="page-train">
-    <div class="sec-h" style="padding-top:20px"><h2>训练计划</h2></div>
-    <div class="placeholder">
-      <div class="ic">📋</div>
-      <div class="t">今日训练任务</div>
-      <div class="s">这里将显示当天的动作 / 组数 / 次数 / 重量，可打勾销项。<br>训练计划区在 Phase 3 上线。</div>
+    <div class="sec-h" style="padding-top:20px"><h2>今日训练</h2><button class="btn-mini" id="addTask">＋ 加任务</button></div>
+    <div class="card" id="taskList" style="padding:0"><div class="empty" style="padding:26px 10px">今天还没安排训练任务，点「＋ 加任务」添加</div></div>
+
+    <div class="sec">
+      <div class="sec-h"><h2>实用工具</h2></div>
+      <div class="tools">
+        <div class="tool" id="toolTimer"><span class="ic">⏱</span><span class="nm">间歇计时</span><span class="s">组间/Tabata/HIIT</span></div>
+        <div class="tool" id="tool1rm"><span class="ic">🏋️</span><span class="nm">1RM 计算</span><span class="s">估算最大重量</span></div>
+        <div class="tool" id="toolWater"><span class="ic">💧</span><span class="nm">喝水打卡</span><span class="s" id="waterSub">今日 0/8 杯</span></div>
+      </div>
     </div>
   </div>
 
@@ -317,7 +353,7 @@ nav .tb.active .ic{color:var(--accent)}
     <div class="set-item" id="setGoal"><div class="l">🎯 每日目标</div><div class="v" id="setGoalVal">消耗 500 千卡</div></div>
     <div class="set-item" id="setReset"><div class="l">🗑 清空本地数据</div><div class="v">危险操作</div></div>
     <div class="placeholder" style="padding:20px 10px">
-      <div class="s">运动工作台 · v0.2.0 · 数据仅保存在本机，私密安全</div>
+      <div class="s">运动工作台 · v0.3.0 · 数据仅保存在本机，私密安全</div>
     </div>
   </div>
 
@@ -437,6 +473,7 @@ $$('nav .tb').forEach(tb=>{
     $$('.page').forEach(p=>p.classList.remove('active'));
     $('#page-'+tb.dataset.page).classList.add('active');
     if(tb.dataset.page==='data') renderData();
+    if(tb.dataset.page==='train') renderTrain();
   };
 });
 
@@ -692,10 +729,138 @@ $('#recPR').onclick=()=>{
   };
 };
 
+/* ============ 训练页（任务 + 工具） ============ */
+let tasks = store.get('tasks', []);  // [{id,name,sets,reps,weight,done,date,ts}]
+let interval = null;
+const WATER_GOAL = 8;
+function esc(s){ return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+function renderTasks(){
+  const todays = tasks.filter(t=>t.date===todayKey());
+  const wrap = $('#taskList');
+  if(!todays.length){ wrap.innerHTML='<div class="empty" style="padding:26px 10px">今天还没安排训练任务，点「＋ 加任务」添加</div>'; return; }
+  wrap.innerHTML = todays.map(t=>`
+    <div class="task ${t.done?'done':''}" data-id="${t.id}">
+      <button class="t-check ${t.done?'on':''}">${t.done?'✓':''}</button>
+      <div class="t-body">
+        <div class="t-name">${esc(t.name)}</div>
+        <div class="t-meta">${t.sets}组 × ${t.reps}次${t.weight?' · '+t.weight+'kg':''}</div>
+      </div>
+      <button class="t-del">✕</button>
+    </div>`).join('');
+  wrap.querySelectorAll('.task').forEach(el=>{
+    el.querySelector('.t-check').onclick=()=>{
+      const t=tasks.find(x=>x.id===el.dataset.id); if(!t)return;
+      t.done=!t.done; store.set('tasks',tasks); renderTasks();
+    };
+    el.querySelector('.t-del').onclick=()=>{
+      tasks=tasks.filter(x=>x.id!==el.dataset.id); store.set('tasks',tasks); renderTasks();
+    };
+  });
+}
+function renderWaterSub(){ $('#waterSub').textContent = `今日 ${today.water}/${WATER_GOAL} 杯`; }
+function renderTrain(){ renderTasks(); renderWaterSub(); }
+
+$('#addTask').onclick=()=>{
+  openSheet(`<h3>＋ 添加训练任务</h3>
+    <div class="field"><label>动作名称</label><input id="tName" placeholder="如 卧推 / 深蹲 / 硬拉"></div>
+    <div class="row2">
+      <div class="field"><label>组数</label><input id="tSets" type="number" inputmode="numeric" value="3"></div>
+      <div class="field"><label>次数</label><input id="tReps" type="number" inputmode="numeric" value="10"></div>
+    </div>
+    <div class="field"><label>重量（kg，可选）</label><input id="tWeight" type="number" inputmode="decimal" placeholder="如 60"></div>
+    <div class="btn btn-main" id="tOk">保存</div>`);
+  $('#tOk').onclick=()=>{
+    const name=$('#tName').value.trim();
+    const sets=parseInt($('#tSets').value)||0;
+    const reps=parseInt($('#tReps').value)||0;
+    const weight=parseFloat($('#tWeight').value)||0;
+    if(!name){ alert('请填写动作名称'); return; }
+    tasks.push({ id:'t'+now(), name, sets, reps, weight, done:false, date:todayKey(), ts:now() });
+    store.set('tasks',tasks); closeSheet(); renderTasks();
+  };
+};
+
+/* 间歇计时器（Tabata / HIIT） */
+$('#toolTimer').onclick=()=>{
+  openSheet(`<h3>⏱ 间歇计时</h3>
+    <div class="row2">
+      <div class="field"><label>运动（秒）</label><input id="twWork" type="number" inputmode="numeric" value="20"></div>
+      <div class="field"><label>休息（秒）</label><input id="twRest" type="number" inputmode="numeric" value="10"></div>
+    </div>
+    <div class="field"><label>组数</label><input id="twRounds" type="number" inputmode="numeric" value="8"></div>
+    <div class="btn btn-main" id="twStart">开始</div>`);
+  $('#twStart').onclick=()=>{
+    const work=Math.max(1,parseInt($('#twWork').value)||20);
+    const rest=Math.max(0,parseInt($('#twRest').value)||10);
+    const rounds=Math.max(1,parseInt($('#twRounds').value)||8);
+    let round=1, phase='work', left=work;
+    $('#modalSheet').innerHTML=`<h3>⏱ 间歇计时</h3>
+      <div class="timer-big tabnum" id="tmBig">${work}</div>
+      <div class="timer-phase work" id="tmPhase">运动 ${round}/${rounds}</div>
+      <div class="timer-round" id="tmRound">运动 ${work}s · 休息 ${rest}s</div>
+      <div class="btn btn-danger" id="tmEnd" style="margin-top:18px">■ 结束</div>`;
+    clearInterval(interval);
+    interval=setInterval(()=>{
+      left--;
+      if(left<=0){
+        if(phase==='work'){ phase='rest'; left=rest; }
+        else { phase='work'; left=work; round++; }
+        if(round>rounds){
+          clearInterval(interval); interval=null;
+          $('#tmBig').textContent='💪'; $('#tmBig').style.fontSize='56px';
+          $('#tmPhase').textContent='训练完成'; $('#tmPhase').className='timer-phase';
+          $('#tmRound').textContent='共 '+rounds+' 组';
+          return;
+        }
+      }
+      $('#tmBig').textContent=left;
+      $('#tmPhase').textContent=(phase==='work'?'运动':'休息')+' '+round+'/'+rounds;
+      $('#tmPhase').className='timer-phase '+(phase==='work'?'work':'rest');
+    },1000);
+    $('#tmEnd').onclick=()=>{ clearInterval(interval); interval=null; closeSheet(); };
+  };
+};
+
+/* 1RM 计算器 */
+$('#tool1rm').onclick=()=>{
+  openSheet(`<h3>🏋️ 1RM 计算</h3>
+    <div class="row2">
+      <div class="field"><label>重量（kg）</label><input id="rWeight" type="number" inputmode="decimal" value="60"></div>
+      <div class="field"><label>次数</label><input id="rReps" type="number" inputmode="numeric" value="5"></div>
+    </div>
+    <div class="btn btn-main" id="rCalc">计算</div>
+    <div class="body-main" id="rResult" style="display:none"></div>`);
+  $('#rCalc').onclick=()=>{
+    const w=parseFloat($('#rWeight').value), r=parseInt($('#rReps').value);
+    if(!w||!r){ alert('请填写重量和次数'); return; }
+    const oneRM=w*(1+r/30); // Epley 公式
+    $('#rResult').style.display='';
+    $('#rResult').innerHTML=`<div class="n tabnum">${oneRM.toFixed(1)}<small> kg</small></div><div class="t">估算最大重量（Epley 公式）</div>`;
+  };
+};
+
+/* 喝水打卡 */
+function waterSheet(){
+  openSheet(`<h3>💧 喝水打卡</h3>
+    <div class="water">
+      <div class="n tabnum">${today.water}<small> / ${WATER_GOAL} 杯</small></div>
+      <div class="bar"><i style="width:${Math.min(100,today.water/WATER_GOAL*100)}%"></i></div>
+    </div>
+    <div class="row2">
+      <button class="btn btn-main" id="wAdd">＋ 喝一杯</button>
+      <button class="btn btn-ghost" id="wSub">－ 一杯</button>
+    </div>`);
+  $('#wAdd').onclick=()=>{ today.water++; saveToday(); waterSheet(); renderWaterSub(); };
+  $('#wSub').onclick=()=>{ if(today.water>0){ today.water--; saveToday(); waterSheet(); renderWaterSub(); } };
+}
+$('#toolWater').onclick=waterSheet;
+
 /* ============ 初始化 ============ */
 $('#setGoalVal').textContent = `消耗 ${goal.calories} 千卡`;
 renderAll();
 renderData();
+renderTrain();
 </script>
 </body>
 </html>
