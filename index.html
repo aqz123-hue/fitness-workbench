@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>运动工作台</title>
+<link rel="manifest" href="./manifest.json" />
+<meta name="theme-color" content="#0F1115" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<style>
+:root{
+  --bg:#0F1115; --bg2:#15181E; --card:#1A1E25; --card2:#21262E;
+  --line:#2A3038; --ink:#E8EAED; --soft:#8A919A; --soft2:#5C636C;
+  --accent:#A8FF3E; --accent-dim:#7CC42B; --accent-ink:#0F1115;
+  --orange:#FF7A1A; --navy:#16213A; --danger:#FF4D4D; --blue:#4D9FFF;
+  --r:14px; --r-sm:10px; --r-pill:999px;
+  --shadow:0 6px 20px rgba(0,0,0,.35);
+  --font:system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC",sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  background:var(--bg);color:var(--ink);font-family:var(--font);
+  font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased;
+  overscroll-behavior-y:none;
+}
+#app{max-width:520px;margin:0 auto;min-height:100%;padding:0 16px calc(76px + env(safe-area-inset-bottom) + 84px)}
+.tabnum{font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+
+/* ===== 顶部 ===== */
+header{display:flex;align-items:flex-start;justify-content:space-between;padding:16px 2px 4px}
+.head-date .d{font-size:20px;font-weight:700;letter-spacing:.5px}
+.head-date .w{font-size:12px;color:var(--soft);margin-top:1px}
+.badge-streak{display:inline-flex;align-items:center;gap:5px;background:var(--card2);
+  border:1px solid var(--line);border-radius:var(--r-pill);padding:5px 12px;font-size:12.5px;font-weight:600}
+.badge-streak .f{font-size:14px}
+.badge-streak.on{background:rgba(168,255,62,.12);border-color:var(--accent-dim);color:var(--accent)}
+.badge-streak.on b{color:var(--accent)}
+
+/* ===== 核心指标 ===== */
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+.metric{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 12px}
+.metric .l{font-size:12px;color:var(--soft);display:flex;align-items:center;gap:5px}
+.metric .n{font-size:26px;font-weight:800;margin-top:6px;color:var(--ink)}
+.metric .n small{font-size:13px;font-weight:600;color:var(--soft);margin-left:2px}
+.metric .hint{font-size:10.5px;color:var(--soft2);margin-top:3px}
+.metric.hl{border-color:var(--accent-dim)}
+
+/* ===== 目标进度环 ===== */
+.goal-card{background:linear-gradient(135deg,#1A1E25,#16213A);border:1px solid var(--line);
+  border-radius:var(--r);padding:16px;margin-top:12px;display:flex;align-items:center;gap:18px}
+.ring-wrap{position:relative;width:96px;height:96px;flex:0 0 auto}
+.ring-wrap svg{transform:rotate(-90deg)}
+.ring-wrap .ring-bg{stroke:var(--card2)}
+.ring-wrap .ring-fg{stroke:var(--accent);transition:stroke-dashoffset .4s ease}
+.ring-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring-center .pct{font-size:22px;font-weight:800;color:var(--accent)}
+.ring-center .t{font-size:10px;color:var(--soft)}
+.goal-info{flex:1;min-width:0}
+.goal-info .gt{font-size:13px;font-weight:700;letter-spacing:.3px}
+.goal-info .gs{font-size:12px;color:var(--soft);margin-top:4px}
+.goal-info .bar{height:8px;background:var(--card2);border-radius:var(--r-pill);margin-top:10px;overflow:hidden}
+.goal-info .bar i{display:block;height:100%;background:var(--accent);border-radius:var(--r-pill);transition:width .4s ease}
+.goal-info .gn{font-size:11px;color:var(--soft2);margin-top:6px}
+
+/* ===== 区块标题 ===== */
+.sec{margin-top:20px}
+.sec-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.sec-h h2{font-size:15px;font-weight:700;letter-spacing:.5px}
+.sec-h .more{font-size:12px;color:var(--soft)}
+
+/* ===== 快捷入口 ===== */
+.quick{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.q{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 6px;
+  display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;transition:.15s}
+.q:active{transform:scale(.96);background:var(--card2)}
+.q .ic{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;font-size:22px}
+.q .nm{font-size:12.5px;font-weight:600;color:var(--ink)}
+.q.run .ic{background:rgba(77,159,255,.16);color:var(--blue)}
+.q.str .ic{background:rgba(255,122,26,.16);color:var(--orange)}
+.q.ride .ic{background:rgba(168,255,62,.14);color:var(--accent)}
+.q.stretch .ic{background:rgba(139,115,255,.16);color:#B79BFF}
+
+/* ===== 手动记录 ===== */
+.manual{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.m{background:var(--card);border:1px dashed var(--line);border-radius:var(--r);padding:12px 6px;
+  text-align:center;cursor:pointer;transition:.15s}
+.m:active{transform:scale(.96);background:var(--card2)}
+.m .ic{font-size:19px;display:block}
+.m .nm{font-size:12px;color:var(--soft);margin-top:6px;display:block}
+
+/* ===== 今日记录 ===== */
+.log{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.log .row{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.log .row:last-child{border-bottom:none}
+.log .t-ic{width:36px;height:36px;border-radius:9px;display:grid;place-items:center;font-size:17px;background:var(--card2)}
+.log .t-name{flex:1;min-width:0;font-size:13.5px;font-weight:600}
+.log .t-name small{display:block;font-size:11px;color:var(--soft);font-weight:400}
+.log .t-val{font-size:13px;font-weight:700;text-align:right;white-space:nowrap}
+.log .t-val small{display:block;font-size:10.5px;color:var(--soft2);font-weight:400}
+.empty{text-align:center;color:var(--soft2);font-size:12.5px;padding:26px 10px}
+
+/* ===== 悬浮开始按钮 ===== */
+.fab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(72px + env(safe-area-inset-bottom));
+  z-index:50;display:flex;align-items:center;gap:9px;background:var(--accent);color:var(--accent-ink);
+  font-size:16px;font-weight:800;letter-spacing:1px;padding:16px 34px;border:none;border-radius:var(--r-pill);
+  box-shadow:0 8px 24px rgba(168,255,62,.35);cursor:pointer;transition:.15s}
+.fab:active{transform:translateX(-50%) scale(.95)}
+.fab .ic{font-size:18px}
+
+/* ===== 底部导航 ===== */
+nav{position:fixed;left:0;right:0;bottom:0;z-index:60;background:rgba(15,17,21,.92);
+  backdrop-filter:blur(12px);border-top:1px solid var(--line);display:flex;justify-content:space-around;
+  padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
+nav .tb{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;
+  color:var(--soft);font-size:11px;cursor:pointer;border:none;background:none;font-family:var(--font)}
+nav .tb .ic{font-size:20px;line-height:1}
+nav .tb.active{color:var(--accent)}
+nav .tb.active .ic{color:var(--accent)}
+
+/* ===== 页面 ===== */
+.page{display:none}
+.page.active{display:block;animation:fade .2s ease}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* ===== 模态 ===== */
+.modal-mask{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:100;display:none;
+  align-items:flex-end;justify-content:center}
+.modal-mask.show{display:flex;animation:fade .15s ease}
+.sheet{background:var(--bg2);border:1px solid var(--line);border-bottom:none;border-radius:18px 18px 0 0;
+  width:100%;max-width:520px;padding:20px 18px calc(20px + env(safe-area-inset-bottom));max-height:88vh;overflow-y:auto}
+.sheet h3{font-size:16px;font-weight:700;margin-bottom:14px}
+.field{margin-bottom:14px}
+.field label{display:block;font-size:12px;color:var(--soft);margin-bottom:6px}
+.field input,.field select{width:100%;background:var(--card);border:1px solid var(--line);border-radius:var(--r-sm);
+  color:var(--ink);font-size:16px;padding:11px 13px;font-family:var(--font)}
+.field input:focus,.field select:focus{outline:none;border-color:var(--accent-dim)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn{width:100%;border:none;border-radius:var(--r-sm);padding:13px;font-size:15px;font-weight:700;
+  cursor:pointer;font-family:var(--font);transition:.15s}
+.btn:active{transform:scale(.97)}
+.btn-main{background:var(--accent);color:var(--accent-ink)}
+.btn-ghost{background:var(--card2);color:var(--ink)}
+.btn-danger{background:transparent;color:var(--danger);border:1px solid var(--line)}
+
+/* ===== 计时器 ===== */
+.timer-face{text-align:center;padding:10px 0 6px}
+.timer-face .big{font-size:64px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-2px}
+.timer-face .type{font-size:14px;color:var(--accent);font-weight:600;margin-top:2px}
+.timer-face .sub{font-size:12px;color:var(--soft);margin-top:4px}
+
+/* ===== 训练/数据/我的 占位 ===== */
+.placeholder{padding:40px 10px;text-align:center}
+.placeholder .ic{font-size:40px}
+.placeholder .t{font-size:15px;font-weight:700;margin-top:12px}
+.placeholder .s{font-size:12.5px;color:var(--soft);margin-top:6px;line-height:1.6}
+.set-item{display:flex;align-items:center;justify-content:space-between;background:var(--card);
+  border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;margin-bottom:10px}
+.set-item .l{font-size:14px;font-weight:600}
+.set-item .v{font-size:13px;color:var(--soft)}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ============ 首页 ============ -->
+  <div class="page active" id="page-home">
+    <header>
+      <div class="head-date">
+        <div class="d" id="headDate">--</div>
+        <div class="w" id="headWeek">--</div>
+      </div>
+      <div class="badge-streak" id="streakBadge"><span class="f">🔥</span><span>连续 <b id="streakN">0</b> 天</span></div>
+    </header>
+
+    <div class="metrics">
+      <div class="metric" id="mSteps">
+        <div class="l">👟 步数</div>
+        <div class="n tabnum" id="nSteps">0<small>步</small></div>
+        <div class="hint" id="hSteps">目标 8000</div>
+      </div>
+      <div class="metric hl" id="mCal">
+        <div class="l">🔥 消耗</div>
+        <div class="n tabnum" id="nCal">0<small>千卡</small></div>
+        <div class="hint" id="hCal">目标 500</div>
+      </div>
+      <div class="metric" id="mMin">
+        <div class="l">⏱ 时长</div>
+        <div class="n tabnum" id="nMin">0<small>分钟</small></div>
+        <div class="hint" id="hMin">目标 30</div>
+      </div>
+    </div>
+
+    <div class="goal-card">
+      <div class="ring-wrap">
+        <svg width="96" height="96" viewBox="0 0 96 96">
+          <circle class="ring-bg" cx="48" cy="48" r="42" fill="none" stroke-width="9"/>
+          <circle class="ring-fg" id="ringFg" cx="48" cy="48" r="42" fill="none" stroke-width="9"
+            stroke-linecap="round" stroke-dasharray="263.9" stroke-dashoffset="263.9"/>
+        </svg>
+        <div class="ring-center"><div class="pct tabnum" id="goalPct">0%</div><div class="t">今日目标</div></div>
+      </div>
+      <div class="goal-info">
+        <div class="gt">今日运动目标</div>
+        <div class="gs" id="goalSummary">消耗 0 / 500 千卡</div>
+        <div class="bar"><i id="goalBar" style="width:0%"></i></div>
+        <div class="gn" id="goalNote">每完成 100 千卡 ≈ 8% 进度</div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-h"><h2>开始运动</h2></div>
+      <div class="quick">
+        <div class="q run" data-type="run"><div class="ic">🏃</div><div class="nm">户外跑</div></div>
+        <div class="q str" data-type="strength"><div class="ic">🏋️</div><div class="nm">力量训练</div></div>
+        <div class="q ride" data-type="ride"><div class="ic">🚴</div><div class="nm">骑行</div></div>
+        <div class="q stretch" data-type="stretch"><div class="ic">🧘</div><div class="nm">拉伸</div></div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-h"><h2>手动记录</h2></div>
+      <div class="manual">
+        <div class="m" id="mWorkout"><span class="ic">➕</span><span class="nm">补录运动</span></div>
+        <div class="m" id="mWeight"><span class="ic">⚖️</span><span class="nm">记录体重</span></div>
+        <div class="m" id="mFood"><span class="ic">🍚</span><span class="nm">记录饮食</span></div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-h"><h2>今日记录</h2><span class="more" id="logMore">共 0 条</span></div>
+      <div class="log" id="todayLog"><div class="empty">今天还没有运动，点「开始运动」开启第一练 💪</div></div>
+    </div>
+  </div>
+
+  <!-- ============ 训练 ============ -->
+  <div class="page" id="page-train">
+    <div class="sec-h" style="padding-top:20px"><h2>训练计划</h2></div>
+    <div class="placeholder">
+      <div class="ic">📋</div>
+      <div class="t">今日训练任务</div>
+      <div class="s">这里将显示当天的动作 / 组数 / 次数 / 重量，可打勾销项。<br>训练计划区在 Phase 3 上线。</div>
+    </div>
+  </div>
+
+  <!-- ============ 数据 ============ -->
+  <div class="page" id="page-data">
+    <div class="sec-h" style="padding-top:20px"><h2>历史统计</h2></div>
+    <div class="placeholder">
+      <div class="ic">📊</div>
+      <div class="t">趋势图与身体数据</div>
+      <div class="s">近 7 天时长/消耗趋势、体重/体脂/BMI 曲线、个人最佳 PR。<br>数据进度区在 Phase 2 上线。</div>
+    </div>
+  </div>
+
+  <!-- ============ 我的 ============ -->
+  <div class="page" id="page-mine">
+    <div class="sec-h" style="padding-top:20px"><h2>我的</h2></div>
+    <div class="set-item" id="setGoal"><div class="l">🎯 每日目标</div><div class="v" id="setGoalVal">消耗 500 千卡</div></div>
+    <div class="set-item" id="setReset"><div class="l">🗑 清空本地数据</div><div class="v">危险操作</div></div>
+    <div class="placeholder" style="padding:20px 10px">
+      <div class="s">运动工作台 · v0.1.0 · 数据仅保存在本机，私密安全</div>
+    </div>
+  </div>
+
+</div>
+
+<!-- 悬浮开始按钮 -->
+<button class="fab" id="fabStart"><span class="ic">▶</span>开始运动</button>
+
+<!-- 底部导航 -->
+<nav>
+  <button class="tb active" data-page="home"><span class="ic">🏠</span><span>首页</span></button>
+  <button class="tb" data-page="train"><span class="ic">📋</span><span>训练</span></button>
+  <button class="tb" data-page="data"><span class="ic">📊</span><span>数据</span></button>
+  <button class="tb" data-page="mine"><span class="ic">⚙️</span><span>我的</span></button>
+</nav>
+
+<!-- 模态容器 -->
+<div class="modal-mask" id="modalMask">
+  <div class="sheet" id="modalSheet"></div>
+</div>
+
+<script>
+/* ============ 数据层 ============ */
+const $ = s => document.querySelector(s);
+const $$ = s => document.querySelectorAll(s);
+const store = {
+  get(k,d){ try { const v=localStorage.getItem('fw_'+k); return v?JSON.parse(v):d; } catch(e){ return d; } },
+  set(k,v){ localStorage.setItem('fw_'+k, JSON.stringify(v)); }
+};
+function todayKey(){ const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+function now(){ return Date.now(); }
+
+let today = store.get('today', null);
+if(!today || today.date !== todayKey()){
+  today = { date: todayKey(), steps:0, calories:0, minutes:0, water:0, checkedIn:false };
+  store.set('today', today);
+}
+let goal = store.get('goal', { calories:500, steps:8000, minutes:30 });
+let workouts = store.get('workouts', []);   // [{id,type,name,date,minutes,calories,ts}]
+let body = store.get('body', []);           // [{date,weight,bodyFat,ts}]
+let food = store.get('food', []);           // [{date,name,calories,ts}]
+
+const TYPE = {
+  run:     { name:'户外跑',   ic:'🏃', kcal:9 },
+  strength:{ name:'力量训练', ic:'🏋️', kcal:6 },
+  ride:    { name:'骑行',     ic:'🚴', kcal:7 },
+  stretch: { name:'拉伸',     ic:'🧘', kcal:3 },
+};
+
+function saveToday(){ store.set('today', today); }
+function checkIn(){
+  if(today.checkedIn) return;
+  today.checkedIn = true; saveToday();
+  const k = todayKey();
+  const last = store.get('lastCheckin','');
+  const streak = store.get('streak',0);
+  const yest = new Date(Date.now()-86400000);
+  const yestKey = `${yest.getFullYear()}-${String(yest.getMonth()+1).padStart(2,'0')}-${String(yest.getDate()).padStart(2,'0')}`;
+  store.set('streak', last === yestKey ? streak+1 : 1);
+  store.set('lastCheckin', k);
+}
+
+/* ============ 渲染 ============ */
+function renderHead(){
+  const d=new Date();
+  const weeks=['日','一','二','三','四','五','六'];
+  $('#headDate').textContent = `${d.getMonth()+1}月${d.getDate()}日`;
+  $('#headWeek').textContent = `周${weeks[d.getDay()]} · ${d.getHours()<6?'凌晨':d.getHours()<12?'上午':d.getHours()<18?'下午':'晚上'}好`;
+  const streak = store.get('streak',0);
+  $('#streakN').textContent = streak;
+  $('#streakBadge').classList.toggle('on', streak>0);
+}
+function renderMetrics(){
+  $('#nSteps').innerHTML = `${today.steps}<small>步</small>`;
+  $('#nCal').innerHTML   = `${today.calories}<small>千卡</small>`;
+  $('#nMin').innerHTML   = `${today.minutes}<small>分钟</small>`;
+  $('#hSteps').textContent = `目标 ${goal.steps}`;
+  $('#hCal').textContent   = `目标 ${goal.calories}`;
+  $('#hMin').textContent   = `目标 ${goal.minutes}`;
+}
+function renderGoal(){
+  const pct = Math.min(100, Math.round(today.calories/goal.calories*100));
+  const circ = 263.9;
+  const off = circ * (1 - pct/100);
+  $('#ringFg').style.strokeDashoffset = off;
+  $('#goalBar').style.width = pct+'%';
+  $('#goalPct').textContent = pct+'%';
+  $('#goalSummary').textContent = `消耗 ${today.calories} / ${goal.calories} 千卡`;
+  const remain = Math.max(0, goal.calories - today.calories);
+  $('#goalNote').textContent = remain>0 ? `还差 ${remain} 千卡达成今日目标` : '今日目标已达成 ✅';
+}
+function renderLog(){
+  const todays = workouts.filter(w => w.date === todayKey()).sort((a,b)=>b.ts-a.ts);
+  $('#logMore').textContent = `共 ${todays.length} 条`;
+  const wrap = $('#todayLog');
+  if(!todays.length){
+    wrap.innerHTML = '<div class="empty">今天还没有运动，点「开始运动」开启第一练 💪</div>';
+    return;
+  }
+  wrap.innerHTML = todays.map(w=>`
+    <div class="row">
+      <div class="t-ic">${(TYPE[w.type]||{}).ic||'🏃'}</div>
+      <div class="t-name">${w.name}<small>${new Date(w.ts).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'})}</small></div>
+      <div class="t-val tabnum">${w.minutes} 分钟<small>${w.calories} 千卡</small></div>
+    </div>`).join('');
+}
+function renderAll(){ renderHead(); renderMetrics(); renderGoal(); renderLog(); }
+
+/* ============ 底部导航 ============ */
+$$('nav .tb').forEach(tb=>{
+  tb.onclick = ()=>{
+    $$('nav .tb').forEach(x=>x.classList.remove('active'));
+    tb.classList.add('active');
+    $$('.page').forEach(p=>p.classList.remove('active'));
+    $('#page-'+tb.dataset.page).classList.add('active');
+  };
+});
+
+/* ============ 模态 ============ */
+function openSheet(html){ $('#modalSheet').innerHTML = html; $('#modalMask').classList.add('show'); }
+function closeSheet(){ $('#modalMask').classList.remove('show'); }
+$('#modalMask').addEventListener('click', e=>{ if(e.target===$('#modalMask')) closeSheet(); });
+
+/* ============ 运动计时会话 ============ */
+let session = null; // {type, start, timer}
+function startSession(type){
+  const t = TYPE[type];
+  session = { type, start: now(), timer: null };
+  openSheet(`
+    <div class="timer-face">
+      <div class="type">${t.ic} ${t.name}</div>
+      <div class="big tabnum" id="tmFace">00:00</div>
+      <div class="sub">进行中 · 结束自动记入今日</div>
+    </div>
+    <div class="btn btn-main" id="tmStop">■ 结束运动</div>
+    <div class="btn btn-ghost" style="margin-top:8px" id="tmCancel">取消</div>
+  `);
+  session.timer = setInterval(()=>{
+    const sec = Math.floor((now()-session.start)/1000);
+    $('#tmFace').textContent = `${String(Math.floor(sec/60)).padStart(2,'0')}:${String(sec%60).padStart(2,'0')}`;
+  }, 500);
+  $('#tmStop').onclick = ()=>{ finishSession(); };
+  $('#tmCancel').onclick = ()=>{ clearInterval(session.timer); closeSheet(); session=null; };
+}
+function finishSession(){
+  clearInterval(session.timer);
+  const mins = Math.max(1, Math.round((now()-session.start)/60000));
+  const kcal = Math.round(mins * TYPE[session.type].kcal);
+  today.minutes += mins;
+  today.calories += kcal;
+  workouts.push({ id:'w'+now(), type:session.type, name:TYPE[session.type].name, date:todayKey(), minutes:mins, calories:kcal, ts:now() });
+  saveToday(); store.set('workouts', workouts); checkIn();
+  closeSheet(); session=null;
+  renderAll();
+}
+
+/* ============ 快捷入口 + 悬浮按钮 ============ */
+$$('.q').forEach(q=>{ q.onclick = ()=>startSession(q.dataset.type); });
+$('#fabStart').onclick = ()=>startSession('run');
+
+/* ============ 手动记录 ============ */
+$('#mWorkout').onclick = ()=>{
+  openSheet(`
+    <h3>➕ 补录运动</h3>
+    <div class="field"><label>运动类型</label><select id="mwType">
+      ${Object.keys(TYPE).map(k=>`<option value="${k}">${TYPE[k].ic} ${TYPE[k].name}</option>`).join('')}
+    </select></div>
+    <div class="row2">
+      <div class="field"><label>时长（分钟）</label><input id="mwMin" type="number" inputmode="numeric" value="30"></div>
+      <div class="field"><label>消耗（千卡）</label><input id="mwCal" type="number" inputmode="numeric" placeholder="自动估算"></div>
+    </div>
+    <div class="btn btn-main" id="mwOk">保存</div>
+  `);
+  $('#mwOk').onclick = ()=>{
+    const type = $('#mwType').value;
+    const mins = Math.max(0, parseInt($('#mwMin').value)||0);
+    const kcal = Math.max(0, parseInt($('#mwCal').value)||Math.round(mins*TYPE[type].kcal));
+    if(!mins && !kcal){ alert('请填写时长或消耗'); return; }
+    today.minutes += mins; today.calories += kcal;
+    workouts.push({ id:'w'+now(), type, name:TYPE[type].name, date:todayKey(), minutes:mins, calories:kcal, ts:now() });
+    saveToday(); store.set('workouts', workouts); checkIn();
+    closeSheet(); renderAll();
+  };
+};
+$('#mWeight').onclick = ()=>{
+  const last = body[body.length-1];
+  openSheet(`
+    <h3>⚖️ 记录体重</h3>
+    <div class="row2">
+      <div class="field"><label>体重（kg）</label><input id="mwW" type="number" inputmode="decimal" step="0.1" value="${last?last.weight:''}" placeholder="如 72.5"></div>
+      <div class="field"><label>体脂率（% 可选）</label><input id="mwF" type="number" inputmode="decimal" step="0.1" placeholder="如 18"></div>
+    </div>
+    <div class="btn btn-main" id="mwWOk">保存</div>
+  `);
+  $('#mwWOk').onclick = ()=>{
+    const w = parseFloat($('#mwW').value);
+    if(!w){ alert('请填写体重'); return; }
+    body.push({ date:todayKey(), weight:w, bodyFat:parseFloat($('#mwF').value)||0, ts:now() });
+    store.set('body', body);
+    closeSheet(); renderAll();
+  };
+};
+$('#mFood').onclick = ()=>{
+  openSheet(`
+    <h3>🍚 记录饮食</h3>
+    <div class="field"><label>吃了什么</label><input id="mfName" placeholder="如 鸡胸肉沙拉"></div>
+    <div class="field"><label>热量（千卡）</label><input id="mfCal" type="number" inputmode="numeric" placeholder="如 450"></div>
+    <div class="btn btn-main" id="mfOk">保存</div>
+  `);
+  $('#mfOk').onclick = ()=>{
+    const name = $('#mfName').value.trim();
+    const cal = parseInt($('#mfCal').value)||0;
+    if(!name || !cal){ alert('请填写名称和热量'); return; }
+    food.push({ date:todayKey(), name, calories:cal, ts:now() });
+    store.set('food', food);
+    today.calories = Math.max(0, today.calories - cal); // 摄入记为负消耗（净消耗视角）
+    saveToday(); closeSheet(); renderAll();
+  };
+};
+
+/* ============ 我的 ============ */
+$('#setGoal').onclick = ()=>{
+  openSheet(`
+    <h3>🎯 每日目标</h3>
+    <div class="row2">
+      <div class="field"><label>消耗（千卡）</label><input id="sgCal" type="number" inputmode="numeric" value="${goal.calories}"></div>
+      <div class="field"><label>步数</label><input id="sgSteps" type="number" inputmode="numeric" value="${goal.steps}"></div>
+    </div>
+    <div class="field"><label>运动时长（分钟）</label><input id="sgMin" type="number" inputmode="numeric" value="${goal.minutes}"></div>
+    <div class="btn btn-main" id="sgOk">保存</div>
+  `);
+  $('#sgOk').onclick = ()=>{
+    goal = { calories:parseInt($('#sgCal').value)||500, steps:parseInt($('#sgSteps').value)||8000, minutes:parseInt($('#sgMin').value)||30 };
+    store.set('goal', goal);
+    $('#setGoalVal').textContent = `消耗 ${goal.calories} 千卡`;
+    closeSheet(); renderAll();
+  };
+};
+$('#setReset').onclick = ()=>{
+  openSheet(`
+    <h3>🗑 清空本地数据</h3>
+    <div class="field"><label style="color:var(--danger)">将删除本机所有运动数据，无法撤销。</label></div>
+    <div class="btn btn-danger" id="srOk">确认清空</div>
+    <div class="btn btn-ghost" style="margin-top:8px" id="srCancel">取消</div>
+  `);
+  $('#srCancel').onclick = closeSheet;
+  $('#srOk').onclick = ()=>{
+    Object.keys(localStorage).filter(k=>k.indexOf('fw_')===0).forEach(k=>localStorage.removeItem(k));
+    location.reload();
+  };
+};
+
+/* ============ 初始化 ============ */
+$('#setGoalVal').textContent = `消耗 ${goal.calories} 千卡`;
+renderAll();
+</script>
+</body>
+</html>
