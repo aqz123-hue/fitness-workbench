@@ -81,6 +81,9 @@ header{display:flex;align-items:flex-start;justify-content:space-between;padding
 .q.str .ic{background:rgba(255,122,26,.16);color:var(--orange)}
 .q.ride .ic{background:rgba(168,255,62,.14);color:var(--accent)}
 .q.stretch .ic{background:rgba(139,115,255,.16);color:#B79BFF}
+.q.more{grid-column:1/-1;flex-direction:row;justify-content:center;border-style:dashed;gap:8px;padding:12px}
+.q.more .ic{width:auto;height:auto;background:none;font-size:18px}
+.q.more .nm{color:var(--soft)}
 
 /* ===== 手动记录 ===== */
 .manual{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
@@ -286,6 +289,7 @@ nav .tb.active .ic{color:var(--accent)}
         <div class="q str" data-type="strength"><div class="ic">🏋️</div><div class="nm">力量训练</div></div>
         <div class="q ride" data-type="ride"><div class="ic">🚴</div><div class="nm">骑行</div></div>
         <div class="q stretch" data-type="stretch"><div class="ic">🧘</div><div class="nm">拉伸</div></div>
+        <div class="q more" id="qMore"><div class="ic">➕</div><div class="nm">更多运动</div></div>
       </div>
     </div>
 
@@ -354,7 +358,7 @@ nav .tb.active .ic{color:var(--accent)}
     <div class="set-item" id="setGoal"><div class="l">🎯 每日目标</div><div class="v" id="setGoalVal">消耗 500 千卡</div></div>
     <div class="set-item" id="setReset"><div class="l">🗑 清空本地数据</div><div class="v">危险操作</div></div>
     <div class="placeholder" style="padding:20px 10px">
-      <div class="s">运动工作台 · v0.3.1 · 数据仅保存在本机，私密安全</div>
+      <div class="s">运动工作台 · v0.3.2 · 数据仅保存在本机，私密安全</div>
     </div>
   </div>
 
@@ -405,6 +409,15 @@ const TYPE = {
   strength:{ name:'力量训练', ic:'🏋️', kcal:6 },
   ride:    { name:'骑行',     ic:'🚴', kcal:7 },
   stretch: { name:'拉伸',     ic:'🧘', kcal:3 },
+  swim:    { name:'游泳',     ic:'🏊', kcal:10 },
+  hike:    { name:'徒步',     ic:'🥾', kcal:6 },
+  walk:    { name:'走路',     ic:'🚶', kcal:4 },
+  rope:    { name:'跳绳',     ic:'🤸', kcal:11 },
+  ball:    { name:'篮球',     ic:'🏀', kcal:8 },
+  row:     { name:'划船',     ic:'🚣', kcal:8 },
+  box:     { name:'拳击',     ic:'🥊', kcal:10 },
+  climb:   { name:'爬山',     ic:'🧗', kcal:9 },
+  dance:   { name:'舞蹈',     ic:'💃', kcal:6 },
 };
 
 function saveToday(){ store.set('today', today); }
@@ -517,7 +530,18 @@ function finishSession(){
 }
 
 /* ============ 快捷入口 + 悬浮按钮 ============ */
-$$('.q').forEach(q=>{ q.onclick = ()=>startSession(q.dataset.type); });
+$$('.q').forEach(q=>{
+  if(q.id==='qMore') return;
+  q.onclick = ()=>startSession(q.dataset.type);
+});
+$('#qMore').onclick = ()=>{
+  const grid = Object.keys(TYPE).map(k=>`
+    <div class="q" data-type="${k}"><div class="ic" style="background:var(--card2)">${TYPE[k].ic}</div><div class="nm">${TYPE[k].name}</div></div>`).join('');
+  openSheet(`<h3>🏃 选择运动类型</h3><div class="quick">${grid}</div>`);
+  $('#modalSheet').querySelectorAll('.q').forEach(el=>{
+    el.onclick = ()=>{ closeSheet(); startSession(el.dataset.type); };
+  });
+};
 $('#fabStart').onclick = ()=>startSession('run');
 
 /* ============ 手动记录 ============ */
