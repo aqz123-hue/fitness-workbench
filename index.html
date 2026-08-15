@@ -159,6 +159,45 @@ nav .tb.active .ic{color:var(--accent)}
   border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;margin-bottom:10px}
 .set-item .l{font-size:14px;font-weight:600}
 .set-item .v{font-size:13px;color:var(--soft)}
+
+/* ===== 数据页：通用卡片 / 图表 / 身体面板 / PR ===== */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.btn-mini{border:1px solid var(--line);background:var(--card2);color:var(--ink);font-size:12px;
+  font-weight:600;padding:6px 12px;border-radius:var(--r-pill);cursor:pointer;font-family:var(--font)}
+.btn-mini:active{transform:scale(.95)}
+
+.chart{display:flex;align-items:flex-end;gap:8px;height:130px}
+.chart .c{flex:1;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px}
+.chart .v{font-size:10px;color:var(--soft);font-weight:600;font-variant-numeric:tabular-nums}
+.chart .bar{width:100%;max-width:26px;border-radius:6px 6px 3px 3px;background:var(--accent);min-height:3px;transition:height .35s ease}
+.chart .bar.cal{background:var(--orange)}
+.chart .lbl{font-size:10px;color:var(--soft2)}
+.chart .empty{text-align:center;color:var(--soft2);font-size:12.5px;width:100%;align-self:center}
+
+.seg{display:flex;background:var(--bg2);border:1px solid var(--line);border-radius:var(--r-sm);padding:3px;gap:3px}
+.seg button{flex:1;border:none;background:transparent;color:var(--soft);font-size:13px;font-weight:600;
+  padding:8px 0;border-radius:8px;cursor:pointer;font-family:var(--font)}
+.seg button.on{background:var(--card2);color:var(--ink)}
+.body-main{text-align:center;padding:22px 0 6px}
+.body-main .n{font-size:40px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-1px}
+.body-main .n small{font-size:16px;font-weight:600;color:var(--soft);margin-left:2px}
+.body-main .t{font-size:12px;color:var(--soft);margin-top:6px}
+.body-main .delta{font-size:12px;font-weight:600;margin-top:8px}
+.delta.up{color:var(--accent)}.delta.down{color:var(--orange)}
+.spark{height:60px;margin-top:8px;display:flex;align-items:flex-end;gap:3px}
+.spark .p{flex:1;background:var(--card2);border-radius:2px;min-height:2px}
+.spark .p.hi{background:var(--accent)}
+.spark-empty{height:60px;margin-top:8px;display:flex;align-items:center;justify-content:center;color:var(--soft2);font-size:11.5px}
+
+.pr-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pr-card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+.pr-card .l{font-size:11.5px;color:var(--soft);display:flex;align-items:center;gap:5px}
+.pr-card .n{font-size:24px;font-weight:800;margin-top:8px;font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+.pr-card .n small{font-size:12px;font-weight:600;color:var(--soft)}
+.pr-card .d{font-size:10.5px;color:var(--soft2);margin-top:4px}
+.pr-card.empty .n{color:var(--soft2);font-size:15px;font-weight:500}
+.pr-card.strength{border-color:rgba(255,122,26,.25)}
+.pr-card.cardio{border-color:rgba(77,159,255,.25)}
 </style>
 </head>
 <body>
@@ -247,10 +286,28 @@ nav .tb.active .ic{color:var(--accent)}
   <!-- ============ 数据 ============ -->
   <div class="page" id="page-data">
     <div class="sec-h" style="padding-top:20px"><h2>历史统计</h2></div>
-    <div class="placeholder">
-      <div class="ic">📊</div>
-      <div class="t">趋势图与身体数据</div>
-      <div class="s">近 7 天时长/消耗趋势、体重/体脂/BMI 曲线、个人最佳 PR。<br>数据进度区在 Phase 2 上线。</div>
+
+    <div class="sec">
+      <div class="sec-h"><h2>近 7 天趋势</h2><button class="btn-mini" id="trendToggle">切换：消耗</button></div>
+      <div class="card"><div class="chart" id="trendChart"></div></div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-h"><h2>身体数据</h2><button class="btn-mini" id="recHeight">记录身高</button></div>
+      <div class="card">
+        <div class="seg" id="bodySeg">
+          <button class="on" data-m="weight">体重</button>
+          <button data-m="fat">体脂率</button>
+          <button data-m="bmi">BMI</button>
+        </div>
+        <div class="body-main" id="bodyMain"></div>
+        <div class="spark" id="bodySpark"></div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-h"><h2>个人最佳 PR</h2><button class="btn-mini" id="recPR">＋ 记录</button></div>
+      <div class="pr-grid" id="prGrid"></div>
     </div>
   </div>
 
@@ -260,7 +317,7 @@ nav .tb.active .ic{color:var(--accent)}
     <div class="set-item" id="setGoal"><div class="l">🎯 每日目标</div><div class="v" id="setGoalVal">消耗 500 千卡</div></div>
     <div class="set-item" id="setReset"><div class="l">🗑 清空本地数据</div><div class="v">危险操作</div></div>
     <div class="placeholder" style="padding:20px 10px">
-      <div class="s">运动工作台 · v0.1.0 · 数据仅保存在本机，私密安全</div>
+      <div class="s">运动工作台 · v0.2.0 · 数据仅保存在本机，私密安全</div>
     </div>
   </div>
 
@@ -302,6 +359,9 @@ let goal = store.get('goal', { calories:500, steps:8000, minutes:30 });
 let workouts = store.get('workouts', []);   // [{id,type,name,date,minutes,calories,ts}]
 let body = store.get('body', []);           // [{date,weight,bodyFat,ts}]
 let food = store.get('food', []);           // [{date,name,calories,ts}]
+let profile = store.get('profile', { height:0 });  // 身高 cm（算 BMI）
+let prs = store.get('prs', { bench:{v:0,d:''}, squat:{v:0,d:''}, deadlift:{v:0,d:''} });  // 力量 PR（kg）
+let runBest = store.get('runBest', { dist:{v:0,d:''}, pace:{v:0,d:''} });  // 跑步 PR（km / sec per km）
 
 const TYPE = {
   run:     { name:'户外跑',   ic:'🏃', kcal:9 },
@@ -376,6 +436,7 @@ $$('nav .tb').forEach(tb=>{
     tb.classList.add('active');
     $$('.page').forEach(p=>p.classList.remove('active'));
     $('#page-'+tb.dataset.page).classList.add('active');
+    if(tb.dataset.page==='data') renderData();
   };
 });
 
@@ -513,9 +574,128 @@ $('#setReset').onclick = ()=>{
   };
 };
 
+/* ============ 数据页（趋势 / 身体 / PR） ============ */
+function dateKey(d){ return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+function bmiOf(w,h){ return h>0 ? +(w/((h/100)*(h/100))).toFixed(1) : 0; }
+function paceStr(sec){ return sec>0 ? `${Math.floor(sec/60)}'${String(sec%60).padStart(2,'0')}"` : '--'; }
+
+let trendMode='min';
+function renderTrend(){
+  const days=[];
+  for(let i=6;i>=0;i--){
+    const d=new Date(Date.now()-i*86400000), key=dateKey(d);
+    const sum=workouts.filter(w=>w.date===key).reduce((a,w)=>a+(trendMode==='min'?w.minutes:w.calories),0);
+    days.push({ label:['日','一','二','三','四','五','六'][d.getDay()], val:sum, today:i===0 });
+  }
+  const max=Math.max(1,...days.map(d=>d.val));
+  const chart=$('#trendChart');
+  if(!days.some(d=>d.val)){ chart.innerHTML='<div class="empty">近 7 天还没有运动记录，去首页动起来 📈</div>'; return; }
+  chart.innerHTML=days.map(d=>{
+    const h=d.val?Math.max(4,Math.round(d.val/max*84)):2;
+    return `<div class="c"><div class="v">${d.val||''}</div><div class="bar ${trendMode==='cal'?'cal':''}" style="height:${h}px"></div><div class="lbl">${d.today?'今':d.label}</div></div>`;
+  }).join('');
+}
+
+let bodyMetric='weight';
+function renderBody(){
+  const n=body.length, last=n?body[n-1]:null;
+  const names={weight:'体重',fat:'体脂率',bmi:'BMI'};
+  let val='--', unit='';
+  if(bodyMetric==='weight'){ val=last?last.weight:'--'; unit='kg'; }
+  else if(bodyMetric==='fat'){ val=(last&&last.bodyFat)?last.bodyFat:'--'; unit='%'; }
+  else { val=(last&&profile.height>0)?bmiOf(last.weight,profile.height):'--'; unit=''; }
+  let delta='';
+  if(n>=2&&bodyMetric==='weight'){
+    const diff=+(last.weight-body[n-2].weight).toFixed(1);
+    if(diff!==0) delta=`<div class="delta ${diff<0?'down':'up'}">${diff<0?'↓':'↑'} ${Math.abs(diff)} kg 较上次</div>`;
+  }
+  $('#bodyMain').innerHTML=`<div class="n tabnum">${val}<small>${unit}</small></div><div class="t">${names[bodyMetric]}${bodyMetric==='bmi'&&(!last||profile.height<=0)?' · 请先记录身高':''}</div>${delta}`;
+  const vals=body.map(b=>bodyMetric==='weight'?b.weight:(bodyMetric==='fat'?(b.bodyFat||0):(profile.height>0?bmiOf(b.weight,profile.height):0))).filter(v=>v>0);
+  const spark=$('#bodySpark');
+  if(vals.length<2){ spark.innerHTML='<div class="spark-empty">记录两次以上显示趋势</div>'; return; }
+  const mx=Math.max(...vals), mn=Math.min(...vals);
+  spark.innerHTML=vals.map((v,i)=>{
+    const h=mx===mn?50:Math.round((v-mn)/(mx-mn)*100);
+    return `<div class="p ${i===vals.length-1?'hi':''}" style="height:${Math.max(8,h)}%"></div>`;
+  }).join('');
+}
+
+function renderPR(){
+  const items=[
+    {cls:'strength',name:'卧推',ic:'🏋️',v:prs.bench.v,d:prs.bench.d,unit:'kg'},
+    {cls:'strength',name:'深蹲',ic:'🏋️',v:prs.squat.v,d:prs.squat.d,unit:'kg'},
+    {cls:'strength',name:'硬拉',ic:'🏋️',v:prs.deadlift.v,d:prs.deadlift.d,unit:'kg'},
+    {cls:'cardio',name:'最远距离',ic:'🏃',v:runBest.dist.v,d:runBest.dist.d,unit:'km'},
+    {cls:'cardio',name:'最快配速',ic:'⚡',v:runBest.pace.v,d:runBest.pace.d,unit:'/km',pace:true},
+  ];
+  $('#prGrid').innerHTML=items.map(it=>{
+    const val=it.pace?paceStr(it.v):(it.v||0);
+    return `<div class="pr-card ${it.cls} ${it.v?'':'empty'}">
+      <div class="l">${it.ic} ${it.name}</div>
+      <div class="n tabnum">${it.v?val:'—'}<small>${it.v?' '+it.unit:''}</small></div>
+      <div class="d">${it.d||'暂无记录'}</div>
+    </div>`;
+  }).join('');
+}
+function renderData(){ renderTrend(); renderBody(); renderPR(); }
+
+$('#trendToggle').onclick=()=>{
+  trendMode=trendMode==='min'?'cal':'min';
+  $('#trendToggle').textContent=trendMode==='min'?'切换：消耗':'切换：时长';
+  renderTrend();
+};
+$$('#bodySeg button').forEach(b=>{
+  b.onclick=()=>{
+    $$('#bodySeg button').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on');
+    bodyMetric=b.dataset.m;
+    renderBody();
+  };
+});
+$('#recHeight').onclick=()=>{
+  openSheet(`<h3>📏 记录身高</h3>
+    <div class="field"><label>身高（cm）</label><input id="hVal" type="number" inputmode="decimal" value="${profile.height||''}" placeholder="如 175"></div>
+    <div class="btn btn-main" id="hOk">保存</div>`);
+  $('#hOk').onclick=()=>{
+    const h=parseFloat($('#hVal').value);
+    if(!h){ alert('请填写身高'); return; }
+    profile.height=h; store.set('profile',profile);
+    closeSheet(); renderBody();
+  };
+};
+$('#recPR').onclick=()=>{
+  openSheet(`<h3>🏆 记录个人最佳</h3>
+    <div class="field"><label>项目</label><select id="prType">
+      <option value="bench">🏋️ 卧推（kg）</option>
+      <option value="squat">🏋️ 深蹲（kg）</option>
+      <option value="deadlift">🏋️ 硬拉（kg）</option>
+      <option value="dist">🏃 最远跑步距离（km）</option>
+      <option value="pace">⚡ 最快配速（分:秒/km）</option>
+    </select></div>
+    <div class="field"><label>数值</label><input id="prVal" type="text" inputmode="decimal" placeholder="如 100 / 10.5 / 5:30"></div>
+    <div class="btn btn-main" id="prOk">保存</div>`);
+  $('#prOk').onclick=()=>{
+    const type=$('#prType').value, raw=$('#prVal').value.trim();
+    let v=0;
+    if(type==='pace'){
+      const m=raw.match(/^(\d+):(\d{1,2})$/);
+      if(!m){ alert('配速格式：分:秒，如 5:30'); return; }
+      v=parseInt(m[1])*60+parseInt(m[2]);
+    }else{
+      v=parseFloat(raw);
+      if(!v){ alert('请输入数值'); return; }
+    }
+    const d=dateKey(new Date());
+    if(type==='bench'||type==='squat'||type==='deadlift'){ prs[type]={v,d}; store.set('prs',prs); }
+    else { runBest[type]={v,d}; store.set('runBest',runBest); }
+    closeSheet(); renderPR();
+  };
+};
+
 /* ============ 初始化 ============ */
 $('#setGoalVal').textContent = `消耗 ${goal.calories} 千卡`;
 renderAll();
+renderData();
 </script>
 </body>
 </html>
