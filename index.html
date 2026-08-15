@@ -83,7 +83,7 @@ header{display:flex;align-items:flex-start;justify-content:space-between;padding
 .q.stretch .ic{background:rgba(139,115,255,.16);color:#B79BFF}
 
 /* ===== 手动记录 ===== */
-.manual{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.manual{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
 .m{background:var(--card);border:1px dashed var(--line);border-radius:var(--r);padding:12px 6px;
   text-align:center;cursor:pointer;transition:.15s}
 .m:active{transform:scale(.96);background:var(--card2)}
@@ -294,6 +294,7 @@ nav .tb.active .ic{color:var(--accent)}
       <div class="manual">
         <div class="m" id="mWorkout"><span class="ic">➕</span><span class="nm">补录运动</span></div>
         <div class="m" id="mWeight"><span class="ic">⚖️</span><span class="nm">记录体重</span></div>
+        <div class="m" id="mStep"><span class="ic">👟</span><span class="nm">记录步数</span></div>
         <div class="m" id="mFood"><span class="ic">🍚</span><span class="nm">记录饮食</span></div>
       </div>
     </div>
@@ -353,7 +354,7 @@ nav .tb.active .ic{color:var(--accent)}
     <div class="set-item" id="setGoal"><div class="l">🎯 每日目标</div><div class="v" id="setGoalVal">消耗 500 千卡</div></div>
     <div class="set-item" id="setReset"><div class="l">🗑 清空本地数据</div><div class="v">危险操作</div></div>
     <div class="placeholder" style="padding:20px 10px">
-      <div class="s">运动工作台 · v0.3.0 · 数据仅保存在本机，私密安全</div>
+      <div class="s">运动工作台 · v0.3.1 · 数据仅保存在本机，私密安全</div>
     </div>
   </div>
 
@@ -576,6 +577,18 @@ $('#mFood').onclick = ()=>{
     store.set('food', food);
     today.calories = Math.max(0, today.calories - cal); // 摄入记为负消耗（净消耗视角）
     saveToday(); closeSheet(); renderAll();
+  };
+};
+$('#mStep').onclick = ()=>{
+  openSheet(`
+    <h3>👟 记录步数</h3>
+    <div class="field"><label>今日步数</label><input id="stVal" type="number" inputmode="numeric" value="${today.steps}"></div>
+    <div class="btn btn-main" id="stOk">保存</div>
+  `);
+  $('#stOk').onclick = ()=>{
+    const s = Math.max(0, parseInt($('#stVal').value)||0);
+    today.steps = s; saveToday(); checkIn();
+    closeSheet(); renderAll();
   };
 };
 
